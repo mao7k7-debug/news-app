@@ -18,8 +18,23 @@ FEEDS = {
         ("Publickey", "https://www.publickey1.jp/atom.xml"),
     ],
     "経済・国際": [("NHK 経済", NHK + "cat5.xml"), ("NHK 国際", NHK + "cat6.xml")],
+    "金融・投資": [
+        ("NHK 経済", NHK + "cat5.xml"),
+        ("東洋経済", "https://toyokeizai.net/list/feed/rss"),
+        ("ITmedia ビジネス", "https://rss.itmedia.co.jp/rss/2.0/business.xml"),
+        ("Yahoo!経済", "https://news.yahoo.co.jp/rss/topics/business.xml"),
+        ("日本銀行", "https://www.boj.or.jp/rss/whatsnew.xml"),
+        ("金融庁", "https://www.fsa.go.jp/fsaNewsListAll_rss2.xml"),
+    ],
 }
 PER_GENRE = 60
+# このジャンルは、見出しに次の言葉を含む記事だけを載せる
+KEYWORDS = {"金融・投資": (
+    "株", "日経平均", "TOPIX", "ダウ", "ナスダック", "市場", "相場", "円安", "円高", "為替", "ドル", "金利", "利上げ", "利下げ",
+    "日銀", "金融政策", "金融市場", "FRB", "国債", "債券", "投資", "NISA", "iDeCo", "投信", "ファンド", "配当", "決算", "増益", "減益",
+    "最高益", "赤字", "黒字", "上方修正", "下方修正", "上場", "IPO", "TOB", "MBO", "買収", "合併", "統合", "原油", "金価格",
+    "GDP", "物価", "景気", "暗号資産", "ビットコイン",
+)}
 NHK_MAIN = NHK + "cat0.xml"   # NHKの主要ニュース（トップ3の目安）
 BOOKMARK_GENRES = {"IT・AI"}  # はてなブックマーク数を目安にするジャンル
 BOOKMARK_API = "https://bookmark.hatenaapis.com/count/entries"
@@ -90,10 +105,10 @@ def bookmark_counts(links):
     return counts
 
 
-def pick_top(items, main_links, counts):
+def pick_top(items, main_links, counts, words=()):
     """直近24時間の記事から、見ておきたい3件を選ぶ。
 
-    優先順：NHK主要ニュース → はてなブックマーク数 → 関連記事の多さ → 新しさ
+    優先順：相場を動かしやすい言葉の数（金融・投資のみ） → NHK主要ニュース → はてなブックマーク数 → 関連記事の多さ → 新しさ
     """
     since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
     recent = [i for i in items if i["date"] >= since] or items
@@ -102,7 +117,10 @@ def pick_top(items, main_links, counts):
         is_main = item["link"] in main_links
         count = counts.get(item["link"], 0)
         related = sum(similar(item["title"], o["title"]) for o in recent if o is not item)
-        if is_main:
+        hits = [word for word in words if word in item["title"]]
+        if hits:
+            reason = "注目語：" + "・".join(hits[:2])
+        elif is_main:
             reason = "NHK主要ニュース"
         elif count:
             reason = f"はてなブックマーク {count}件"
@@ -110,7 +128,7 @@ def pick_top(items, main_links, counts):
             reason = f"関連記事 {related}件"
         else:
             reason = "新着から"
-        scored.append(((is_main, count, related, item["date"]), dict(item, reason=reason)))
+        scored.append(((len(hits), is_main, count, related, item["date"]), dict(item, reason=reason)))
 
     top = []
     for _, item in sorted(scored, key=lambda pair: pair[0], reverse=True):
@@ -119,6 +137,19 @@ def pick_top(items, main_links, counts):
         if len(top) == 3:
             break
     return top
+
+
+# トップ3で優先する、相場を動かしやすい言葉（このジャンルだけ）
+MARKET_WORDS = {"金融・投資": (
+    "日経平均", "株価", "円相場", "利上げ", "利下げ", "政策金利", "金融政策", "長期金利", "FRB", "決算", "上方修正", "下方修正",
+    "最高益", "TOB", "買収", "上場", "増配", "減配", "自社株", "原油", "GDP", "物価指数",
+)}
+
+
+def matches(genre, title):
+    words = KEYWORDS.get(genre)
+    text = title.replace("株式会社", "")  # 社名の「株」には反応させない
+    return not words or any(word in text for word in words)
 
 
 def main():
@@ -137,7 +168,8 @@ def main():
                 if not found:
                     raise ValueError("記事が0件")
                 for item in found:
-                    items.setdefault(item["link"], item)
+                    if matches(genre, item["title"]):
+                        items.setdefault(item["link"], item)
                 print(f"OK {source}: {len(found)}件")
             except Exception as error:  # 1つ失敗しても残りは続ける
                 failed.append(source)
@@ -150,7 +182,7 @@ def main():
             except Exception as error:
                 print(f"NG はてなブックマーク: {error}", file=sys.stderr)
         genres.append({"name": genre, "items": newest[:PER_GENRE],
-                       "top": pick_top(newest, main_links, counts)})
+                       "top": pick_top(newest, main_links, counts, MARKET_WORDS.get(genre, ()))})
 
     if not any(g["items"] for g in genres):
         sys.exit("すべての取得に失敗したため、news.json は更新しません")
