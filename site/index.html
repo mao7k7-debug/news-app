@@ -9,10 +9,21 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>ニュース</title>
+<!-- 題字の書体（Google Fonts から「ニュース」の文字だけ読み込む） -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@800&text=%E3%83%8B%E3%83%A5%E3%83%BC%E3%82%B9&display=swap">
 <style>
   :root { color-scheme: light dark; --paper:#fbf9f4; --ink:#161514; --sub:#6d6860; --accent:#a3161a; --rule:#d9d3c7; }
   @media (prefers-color-scheme: dark) {
     :root { --paper:#121110; --ink:#ece8e0; --sub:#9d968b; --accent:#ff7a70; --rule:#36322c; }
+  }
+  /* ジャンルの色：0=国内・社会（緑） 1=IT・AI（青） 2=経済・国際（オレンジ） */
+  [data-genre="0"] { --accent:#1b7a3d; }
+  [data-genre="1"] { --accent:#1558c0; }
+  [data-genre="2"] { --accent:#b85300; }
+  @media (prefers-color-scheme: dark) {
+    [data-genre="0"] { --accent:#5ccf85; }
+    [data-genre="1"] { --accent:#6db0ff; }
+    [data-genre="2"] { --accent:#ffa14a; }
   }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--paper); color:var(--ink); font-family:-apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif; }
@@ -20,23 +31,28 @@
   button { font:inherit; border:0; background:none; color:inherit; cursor:pointer; }
 
   .masthead { padding:calc(env(safe-area-inset-top) + 12px) 16px 10px; text-align:center; }
-  h1 { font-size:34px; letter-spacing:.2em; margin:0 0 4px; padding-left:.2em; }
+  h1 { font-family:"Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight:800; font-size:40px; letter-spacing:.15em; margin:0 0 4px; padding-left:.15em; }
   #today { font-size:12px; color:var(--sub); }
   .meta { display:flex; justify-content:space-between; align-items:center; border-top:3px double var(--ink); margin-top:10px; padding-top:4px; font-size:12px; color:var(--sub); text-align:left; }
   #reload { color:var(--accent); padding:6px 0 6px 12px; white-space:nowrap; }
 
   nav { position:sticky; top:0; z-index:1; display:flex; background:var(--paper); padding:env(safe-area-inset-top) 16px 0; border-bottom:1px solid var(--ink); }
-  nav button { flex:1; padding:11px 2px 8px; font-size:14px; color:var(--sub); border-bottom:3px solid transparent; }
-  nav button[aria-pressed="true"] { color:var(--ink); font-weight:700; border-bottom-color:var(--accent); }
+  nav button { flex:1; padding:11px 2px 8px; font-size:14px; color:var(--accent); border-bottom:4px solid transparent; }
+  nav button[aria-pressed="true"] { font-weight:700; border-bottom-color:var(--accent); }
 
-  main { max-width:680px; margin:0 auto; padding:0 16px calc(env(safe-area-inset-bottom) + 28px); }
-  h2 { font-size:14px; margin:22px 0 0; padding-bottom:4px; border-bottom:2px solid var(--ink); }
+  main { max-width:680px; margin:0 auto; padding:0 16px calc(env(safe-area-inset-bottom) + 28px); min-height:80vh; }
+  h2 { font-size:14px; margin:22px 0 0; padding-bottom:4px; border-bottom:2px solid var(--accent); color:var(--accent); }
   main a { display:block; padding:14px 0; border-bottom:1px solid var(--rule); text-decoration:none; color:var(--ink); }
   main a .title { display:block; font-size:18px; font-weight:600; line-height:1.55; }
   main a small { display:block; color:var(--sub); font-size:12px; margin-top:5px; }
   .new { display:inline-block; background:var(--accent); color:var(--paper); font-size:10px; font-weight:700; padding:1px 6px; margin-right:8px; border-radius:2px; }
   main a.top { padding:18px 0 20px; border-bottom:3px double var(--ink); }
   main a.top .title { font-size:27px; font-weight:700; line-height:1.45; }
+  main.from-right { animation:from-right .2s ease-out; }
+  main.from-left { animation:from-left .2s ease-out; }
+  @keyframes from-right { from { transform:translateX(40px); opacity:0; } }
+  @keyframes from-left { from { transform:translateX(-40px); opacity:0; } }
+  body { overflow-x:hidden; }
   .label { display:block; color:var(--accent); font-size:12px; font-weight:700; margin-bottom:6px; }
   main a.read .title, main a.read .label { color:var(--sub); font-weight:400; opacity:.75; }
 </style>
@@ -126,22 +142,46 @@ function article(item, isTop) {
   return link;
 }
 
+function select(i) {
+  if (!data || !data.genres[i] || i === current) return;
+  const direction = i > current ? "from-right" : "from-left";
+  current = i;
+  store("tab", i);
+  render();
+  const list = document.getElementById("list");
+  list.classList.remove("from-right", "from-left");
+  void list.offsetWidth;   // アニメーションを最初からやり直す
+  list.classList.add(direction);
+  // 見出し欄を過ぎていたら、タブの直下から表示する
+  const top = document.querySelector("nav").previousElementSibling.offsetHeight;
+  if (scrollY > top) scrollTo(0, top);
+}
+
+// 横スワイプ：左へ払うと次のジャンル、右へ払うと前のジャンル
+let start = null;
+document.addEventListener("touchstart", e => {
+  start = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+}, { passive: true });
+document.addEventListener("touchend", e => {
+  if (!start) return;
+  const dx = e.changedTouches[0].clientX - start.x;
+  const dy = e.changedTouches[0].clientY - start.y;
+  start = null;
+  // 縦スクロールと区別するため、横の動きが大きいときだけ切り替える
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) select(current + (dx < 0 ? 1 : -1));
+}, { passive: true });
+
 function render() {
   if (!data.genres[current]) current = 0;
   document.getElementById("tabs").replaceChildren(...data.genres.map((genre, i) => {
     const button = element("button", genre.name);
     button.setAttribute("aria-pressed", i === current);
-    button.onclick = () => {
-      current = i;
-      store("tab", i);
-      render();
-      // 見出し欄を過ぎていたら、タブの直下から表示する
-      const top = document.querySelector("nav").previousElementSibling.offsetHeight;
-      if (scrollY > top) scrollTo(0, top);
-    };
+    button.dataset.genre = i;
+    button.onclick = () => select(i);
     return button;
   }));
 
+  document.body.dataset.genre = current;
   const nodes = [];
   let day = "";
   data.genres[current].items.forEach((item, i) => {
