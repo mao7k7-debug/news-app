@@ -47,7 +47,9 @@
   body { overflow-x:hidden; touch-action:pan-y pinch-zoom; }
   main.peek { position:absolute; left:0; right:0; background:var(--paper); }
   .label { display:inline-block; background:var(--accent); color:#fff; font-size:13px; font-weight:700; padding:1px 10px; margin-bottom:8px; }
-  main a.read .title, main a.read .label { color:var(--sub); font-weight:400; opacity:.75; }
+  /* 読んだ記事は一覧では薄くする。上位3件は色を変えず「既読」と添える */
+  main a.read:not(.top) .title { color:var(--sub); font-weight:400; opacity:.75; }
+  main a.top.read small::after { content:"　｜　既読"; }
 </style>
 </head>
 <body>
