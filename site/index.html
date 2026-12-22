@@ -10,46 +10,120 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>ニュース</title>
 <style>
-  :root { color-scheme: light dark; --bg:#f2f2f7; --card:#fff; --text:#111; --sub:#6b6b70; --accent:#0a66d6; --line:#e0e0e5; }
+  :root { color-scheme: light dark; --paper:#fbf9f4; --ink:#161514; --sub:#6d6860; --accent:#a3161a; --rule:#d9d3c7; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#000; --card:#1c1c1e; --text:#f2f2f2; --sub:#98989f; --accent:#4ea1ff; --line:#333336; }
+    :root { --paper:#121110; --ink:#ece8e0; --sub:#9d968b; --accent:#ff7a70; --rule:#36322c; }
   }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system, "Hiragino Sans", sans-serif; }
-  header { position:sticky; top:0; background:var(--bg); padding:calc(env(safe-area-inset-top) + 10px) 12px 8px; border-bottom:1px solid var(--line); }
-  .top { display:flex; justify-content:space-between; align-items:center; }
-  h1 { font-size:22px; margin:0; }
-  button { font:inherit; border:0; cursor:pointer; }
-  #reload { background:none; color:var(--accent); padding:8px; }
-  #status { font-size:12px; color:var(--sub); margin:2px 0 8px; }
-  nav { display:flex; gap:6px; }
-  nav button { flex:1; padding:8px 4px; border-radius:8px; background:var(--card); color:var(--text); font-size:14px; }
-  nav button[aria-pressed="true"] { background:var(--accent); color:#fff; }
-  main { padding:8px 12px calc(env(safe-area-inset-bottom) + 20px); }
-  main a { display:block; background:var(--card); border-radius:10px; padding:12px; margin-bottom:8px; text-decoration:none; color:var(--text); line-height:1.5; }
-  main small { display:block; color:var(--sub); font-size:12px; margin-top:4px; }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family:-apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+  .serif, h1, h2, main a .title { font-family:"Hiragino Mincho ProN", "Yu Mincho", serif; }
+  button { font:inherit; border:0; background:none; color:inherit; cursor:pointer; }
+
+  .masthead { padding:calc(env(safe-area-inset-top) + 12px) 16px 10px; text-align:center; }
+  h1 { font-size:34px; letter-spacing:.2em; margin:0 0 4px; padding-left:.2em; }
+  #today { font-size:12px; color:var(--sub); }
+  .meta { display:flex; justify-content:space-between; align-items:center; border-top:3px double var(--ink); margin-top:10px; padding-top:4px; font-size:12px; color:var(--sub); text-align:left; }
+  #reload { color:var(--accent); padding:6px 0 6px 12px; white-space:nowrap; }
+
+  nav { position:sticky; top:0; z-index:1; display:flex; background:var(--paper); padding:env(safe-area-inset-top) 16px 0; border-bottom:1px solid var(--ink); }
+  nav button { flex:1; padding:11px 2px 8px; font-size:14px; color:var(--sub); border-bottom:3px solid transparent; }
+  nav button[aria-pressed="true"] { color:var(--ink); font-weight:700; border-bottom-color:var(--accent); }
+
+  main { max-width:680px; margin:0 auto; padding:0 16px calc(env(safe-area-inset-bottom) + 28px); }
+  h2 { font-size:14px; margin:22px 0 0; padding-bottom:4px; border-bottom:2px solid var(--ink); }
+  main a { display:block; padding:14px 0; border-bottom:1px solid var(--rule); text-decoration:none; color:var(--ink); }
+  main a .title { display:block; font-size:18px; font-weight:600; line-height:1.55; }
+  main a small { display:block; color:var(--sub); font-size:12px; margin-top:5px; }
+  .new { display:inline-block; background:var(--accent); color:var(--paper); font-size:10px; font-weight:700; padding:1px 6px; margin-right:8px; border-radius:2px; }
+  main a.top { padding:18px 0 20px; border-bottom:3px double var(--ink); }
+  main a.top .title { font-size:27px; font-weight:700; line-height:1.45; }
+  .label { display:block; color:var(--accent); font-size:12px; font-weight:700; margin-bottom:6px; }
+  main a.read .title, main a.read .label { color:var(--sub); font-weight:400; opacity:.75; }
 </style>
 </head>
 <body>
-<header>
-  <div class="top"><h1>ニュース</h1><button id="reload">再読み込み</button></div>
-  <div id="status">読み込み中…</div>
-  <nav id="tabs"></nav>
+<header class="masthead">
+  <h1>ニュース</h1>
+  <div id="today" class="serif"></div>
+  <div class="meta"><span id="status">読み込み中…</span><button id="reload">再読み込み</button></div>
 </header>
+<nav id="tabs"></nav>
 <main id="list"></main>
 <script>
+const HOUR = 60 * 60 * 1000;
+
+// 端末内への保存（使えない環境では何もしない）
+function restore(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (e) { return fallback; }
+}
+function store(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+}
+
 let data = null;
-let current = 0;
-try { current = Number(localStorage.getItem("tab")) || 0; } catch (e) {}
+let current = Number(restore("tab", 0)) || 0;
+let read = restore("read", []);
+let seen = restore("seen", null);   // { URL: [初めて見た時刻, 最後に一覧にあった時刻] }
+
+// 初めて届いた記事は1時間「新着」にする（初回の起動では付けない）
+function remember() {
+  const now = Date.now();
+  const first = !seen;
+  seen = seen || {};
+  for (const genre of data.genres) {
+    for (const item of genre.items) {
+      seen[item.link] = [seen[item.link] ? seen[item.link][0] : (first ? 0 : now), now];
+    }
+  }
+  for (const link in seen) {
+    if (now - seen[link][1] > 7 * 24 * HOUR) delete seen[link];
+  }
+  store("seen", seen);
+}
 
 const format = iso => iso
   ? new Date(iso).toLocaleString("ja-JP", { month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit" })
   : "";
+const time = iso => iso
+  ? new Date(iso).toLocaleTimeString("ja-JP", { hour:"2-digit", minute:"2-digit" })
+  : "";
 
-function element(tag, text) {
+function dayName(iso) {
+  if (!iso) return "日時不明";
+  const date = new Date(iso);
+  const day = new Date();
+  if (date.toDateString() === day.toDateString()) return "今日";
+  day.setDate(day.getDate() - 1);
+  if (date.toDateString() === day.toDateString()) return "昨日";
+  return date.toLocaleDateString("ja-JP", { month:"long", day:"numeric", weekday:"short" });
+}
+
+function element(tag, text, className) {
   const node = document.createElement(tag);
   node.textContent = text;
+  if (className) node.className = className;
   return node;
+}
+
+function article(item, isTop) {
+  const link = element("a", "", isTop ? "top" : "");
+  link.href = item.link;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  if (read.includes(item.link)) link.classList.add("read");
+  if (isTop) link.append(element("span", "トップニュース", "label"));
+  link.append(element("span", item.title, "title"));
+  const info = element("small", `${item.source}　${time(item.date)}`);
+  if (Date.now() - seen[item.link][0] < HOUR) info.prepend(element("span", "新着", "new"));
+  link.append(info);
+  link.addEventListener("click", () => {
+    link.classList.add("read");
+    if (!read.includes(item.link)) {
+      read = [...read, item.link].slice(-500);
+      store("read", read);
+    }
+  });
+  return link;
 }
 
 function render() {
@@ -59,20 +133,33 @@ function render() {
     button.setAttribute("aria-pressed", i === current);
     button.onclick = () => {
       current = i;
-      try { localStorage.setItem("tab", i); } catch (e) {}
+      store("tab", i);
       render();
-      scrollTo(0, 0);
+      // 見出し欄を過ぎていたら、タブの直下から表示する
+      const top = document.querySelector("nav").previousElementSibling.offsetHeight;
+      if (scrollY > top) scrollTo(0, top);
     };
     return button;
   }));
-  document.getElementById("list").replaceChildren(...data.genres[current].items.map(item => {
-    const link = element("a", item.title);
-    link.href = item.link;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.append(element("small", `${item.source}　${format(item.date)}`));
-    return link;
-  }));
+
+  const nodes = [];
+  let day = "";
+  data.genres[current].items.forEach((item, i) => {
+    if (i === 0) {
+      nodes.push(article(item, true));
+      return;
+    }
+    const name = dayName(item.date);
+    if (name !== day) {
+      day = name;
+      nodes.push(element("h2", name));
+    }
+    nodes.push(article(item, false));
+  });
+  document.getElementById("list").replaceChildren(...nodes);
+
+  document.getElementById("today").textContent =
+    new Date().toLocaleDateString("ja-JP", { year:"numeric", month:"long", day:"numeric", weekday:"long" });
   const failed = data.failed.length ? `（取得失敗：${data.failed.join("、")}）` : "";
   document.getElementById("status").textContent = `${format(data.updated)} 更新${failed}`;
 }
@@ -86,6 +173,7 @@ async function load() {
     if (!response.ok) throw new Error(response.status);
     data = await response.json();
     loadedAt = Date.now();
+    remember();
     render();
   } catch (e) {
     status.textContent = "読み込めませんでした。通信状態を確認してください。";
