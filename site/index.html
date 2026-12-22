@@ -34,7 +34,7 @@
   nav button { flex:1; padding:13px 2px 11px; font-family:var(--serif); font-size:13px; letter-spacing:0; white-space:nowrap; color:var(--accent); border-bottom:2px solid transparent; }
   nav button[aria-pressed="true"] { font-weight:700; border-bottom-color:var(--accent); }
 
-  main { max-width:680px; margin:0 auto; padding:0 22px calc(env(safe-area-inset-bottom) + 40px); min-height:80vh; }
+  main { display:flow-root; max-width:680px; margin:0 auto; padding:0 22px calc(env(safe-area-inset-bottom) + 40px); min-height:80vh; }
   main.peek { position:absolute; left:0; right:0; background:var(--paper); }
   h2 { display:flex; align-items:center; gap:12px; margin:34px 0 2px; font-family:var(--serif); font-size:13px; font-weight:700; letter-spacing:.22em; color:var(--accent); }
   h2::after { content:""; flex:1; height:1px; background:var(--rule); }
