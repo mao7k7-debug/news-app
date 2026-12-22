@@ -12,46 +12,50 @@
 <!-- 題字の書体（Google Fonts から「ニュース」の文字だけ読み込む） -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Boku&text=%E3%83%8B%E3%83%A5%E3%83%BC%E3%82%B9&display=swap">
 <style>
-  :root { color-scheme: light; --paper:#ffffff; --ink:#000000; --sub:#555555; --accent:#1b7a3d; --rule:#dddddd; }
-  /* ジャンルの色：0=国内・社会（緑） 1=IT・AI（青） 2=経済・国際（オレンジ） */
-  [data-genre="0"] { --accent:#1b7a3d; }
-  [data-genre="1"] { --accent:#1558c0; }
-  [data-genre="2"] { --accent:#b85300; }
+  :root { color-scheme: light; --paper:#ffffff; --ink:#000000; --sub:#6b6b6b; --accent:#14573a; --rule:#e6e3dd; --gold:#a8894f;
+          --serif:"Hiragino Mincho ProN", "Yu Mincho", serif; }
+  /* ジャンルの色（深めの色）：0=国内・社会 1=IT・AI 2=経済・国際 */
+  [data-genre="0"] { --accent:#14573a; }
+  [data-genre="1"] { --accent:#1b3a73; }
+  [data-genre="2"] { --accent:#a4540c; }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--paper); color:var(--ink); font-family:-apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif; }
-  .serif, h1, h2, main a .title { font-family:"Hiragino Mincho ProN", "Yu Mincho", serif; }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family:-apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif; -webkit-font-smoothing:antialiased; overflow-x:hidden; touch-action:pan-y pinch-zoom; }
   button { font:inherit; border:0; background:none; color:inherit; cursor:pointer; }
 
-  .masthead { padding:calc(env(safe-area-inset-top) + 12px) 16px 10px; text-align:center; }
-  h1 { font-family:"Yuji Boku", "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight:400; font-size:58px; line-height:1.2; -webkit-text-stroke:1.5px var(--ink); letter-spacing:.08em; margin:0 0 4px; padding-left:.08em; }
-  #today { font-size:12px; color:var(--sub); }
-  .meta { display:flex; justify-content:space-between; align-items:center; border-top:3px double var(--ink); margin-top:10px; padding-top:4px; font-size:12px; color:var(--sub); text-align:left; }
+  .masthead { padding:calc(env(safe-area-inset-top) + 20px) 22px 8px; text-align:center; }
+  h1 { font-family:"Yuji Boku", var(--serif); font-weight:400; font-size:58px; line-height:1.2; -webkit-text-stroke:1.5px var(--ink); letter-spacing:.08em; margin:0; padding-left:.08em; }
+  #today { display:flex; align-items:center; gap:12px; margin-top:8px; font-family:var(--serif); font-size:12px; letter-spacing:.18em; color:var(--ink); }
+  #today::before, #today::after { content:""; flex:1; height:1px; background:var(--gold); }
+  .meta { display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:11px; letter-spacing:.04em; color:var(--sub); text-align:left; }
   #reload { color:var(--accent); padding:6px 0 6px 12px; white-space:nowrap; }
 
-  nav { position:sticky; top:0; z-index:1; display:flex; background:var(--paper); padding:env(safe-area-inset-top) 16px 0; border-bottom:1px solid var(--ink); }
-  nav button { flex:1; padding:11px 2px 8px; font-size:14px; color:var(--accent); border-bottom:4px solid transparent; }
+  nav { position:sticky; top:0; z-index:1; display:flex; background:var(--paper); padding:env(safe-area-inset-top) 22px 0; border-top:1px solid var(--ink); border-bottom:1px solid var(--rule); }
+  nav button { flex:1; padding:13px 2px 11px; font-family:var(--serif); font-size:14px; letter-spacing:.08em; color:var(--accent); border-bottom:2px solid transparent; }
   nav button[aria-pressed="true"] { font-weight:700; border-bottom-color:var(--accent); }
 
-  main { max-width:680px; margin:0 auto; padding:0 16px calc(env(safe-area-inset-bottom) + 28px); min-height:80vh; }
-  h2 { font-size:14px; margin:22px 0 0; padding-bottom:4px; border-bottom:2px solid var(--accent); color:var(--accent); }
-  main a { display:block; padding:14px 0; border-bottom:1px solid var(--rule); text-decoration:none; color:var(--ink); }
-  main a .title { display:block; font-size:18px; font-weight:600; line-height:1.55; }
-  main a small { display:block; color:var(--sub); font-size:12px; margin-top:5px; }
-  .new { display:inline-block; background:var(--accent); color:var(--paper); font-size:10px; font-weight:700; padding:1px 6px; margin-right:8px; border-radius:2px; }
-  main a.top { padding:18px 0 20px; border-bottom:3px double var(--ink); }
-  main a.top .title { font-weight:700; line-height:1.45; }
-  main a.rank1 .title { font-size:25px; }
-  main a.rank2, main a.rank3 { border-bottom:1px solid var(--rule); }
-  main a.rank2 .title, main a.rank3 .title { font-size:20px; }
-  main a.rank3 { border-bottom:3px double var(--ink); }
-  body { overflow-x:hidden; touch-action:pan-y pinch-zoom; }
+  main { max-width:680px; margin:0 auto; padding:0 22px calc(env(safe-area-inset-bottom) + 40px); min-height:80vh; }
   main.peek { position:absolute; left:0; right:0; background:var(--paper); }
-  .label { display:inline-block; background:var(--accent); color:#fff; font-size:13px; font-weight:700; padding:1px 10px; margin-bottom:8px; }
-  /* 読んだ記事は色を変えず、「閲覧済み」のスタンプを押す */
-  main a { position:relative; }
-  main a.read small { padding-right:92px; min-height:30px; }
-  main a.read::after { content:"閲覧済み"; position:absolute; right:2px; bottom:12px; padding:2px 8px; font-family:"Hiragino Mincho ProN", "Yu Mincho", serif; font-size:13px; font-weight:700; letter-spacing:.08em; color:#c8161d; border:3px double #c8161d; border-radius:6px; transform:rotate(-8deg); pointer-events:none; }
-</style>
+  h2 { display:flex; align-items:center; gap:12px; margin:34px 0 2px; font-family:var(--serif); font-size:13px; font-weight:700; letter-spacing:.22em; color:var(--accent); }
+  h2::after { content:""; flex:1; height:1px; background:var(--rule); }
+
+  .item { padding:20px 0 14px; border-bottom:1px solid var(--rule); }
+  .story { display:block; text-decoration:none; color:var(--ink); }
+  .title { display:block; font-family:var(--serif); font-size:18px; font-weight:600; line-height:1.7; letter-spacing:.02em; }
+  small { display:block; margin-top:8px; color:var(--sub); font-size:11px; letter-spacing:.04em; }
+  .new { display:inline-block; margin-right:8px; padding:0 6px; border:1px solid var(--accent); color:var(--accent); font-size:10px; }
+
+  /* 上位3件：大きな数字で順位を示す */
+  .item.top { display:grid; grid-template-columns:40px 1fr; column-gap:10px; }
+  .rank { grid-row:1 / span 2; font-family:"Didot", "Bodoni 72", "Times New Roman", serif; font-style:italic; font-size:44px; line-height:1; color:var(--accent); }
+  .item.rank1 .title { font-size:25px; font-weight:700; line-height:1.55; }
+  .item.rank2 .title, .item.rank3 .title { font-size:19px; font-weight:700; }
+  .item.rank3 { border-bottom:1px solid var(--ink); }
+
+  .actions { display:flex; justify-content:space-between; align-items:center; min-height:34px; margin-top:6px; }
+  .background { display:inline-block; padding:6px 14px; border:1px solid var(--accent); border-radius:999px; color:var(--accent); font-size:12px; letter-spacing:.08em; text-decoration:none; }
+  /* 読んだ記事には「閲覧済み」のスタンプを押す */
+  .stamp { display:none; margin-right:2px; padding:1px 8px; font-family:var(--serif); font-size:12px; font-weight:700; letter-spacing:.14em; color:#b3202a; border:3px double #b3202a; border-radius:4px; transform:rotate(-7deg); }
+  .item.read .stamp { display:inline-block; }</style>
 </head>
 <body>
 <header class="masthead">
@@ -117,28 +121,62 @@ function element(tag, text, className) {
   return node;
 }
 
-function article(item, rank) {
-  const link = element("a", "", rank ? `top rank${rank}` : "");
-  link.href = item.link;
+// AIに背景を聞くための質問文
+function question(item) {
+  return [
+    "次のニュースの背景を、前提知識がない人にもわかるように日本語でまとめてください。必ずウェブ検索で最新の情報を確認してください。",
+    "1. 何が起きたか（ひとことで）",
+    "2. これまでの経緯（時系列）",
+    "3. 主な人物・組織と、それぞれの立場",
+    "4. 何が争点か",
+    "5. 今後の注目点",
+    "6. 専門用語の説明",
+    "事実と推測は分けて書き、出典を示してください。",
+    "",
+    `見出し：${item.title}`,
+    `配信元：${item.source}　${format(item.date)}`,
+    `記事：${item.link}`,
+  ].join("\n");
+}
+
+function anchor(text, href, className) {
+  const link = element("a", text, className);
+  link.href = href;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
-  if (read.includes(item.link)) link.classList.add("read");
-  if (rank) link.append(element("span", `${rank}位`, "label"));
-  link.append(element("span", item.title, "title"));
+  return link;
+}
+
+function article(item, rank) {
+  const box = element("article", "", rank ? `item top rank${rank}` : "item");
+  if (read.includes(item.link)) box.classList.add("read");
+  if (rank) box.append(element("span", rank, "rank"));
+
+  const story = anchor("", item.link, "story");
+  story.append(element("span", item.title, "title"));
   const info = element("small", `${item.source}　${rank ? format(item.date) : time(item.date)}`);
   if (rank) info.append(`　｜　${item.reason}`);
   if (Date.now() - seen[item.link][0] < HOUR) info.prepend(element("span", "新着", "new"));
-  link.append(info);
-  link.addEventListener("click", () => {
-    link.classList.add("read");
+  story.append(info);
+  story.addEventListener("click", () => {
+    box.classList.add("read");
     if (!read.includes(item.link)) {
       read = [...read, item.link].slice(-500);
       store("read", read);
     }
   });
-  return link;
-}
 
+  // 背景ボタン：質問文を入れた状態で Claude を開く。入らない場合に備えてコピーもしておく
+  const ask = anchor("背景を知る", `https://claude.ai/new?q=${encodeURIComponent(question(item))}`, "background");
+  ask.addEventListener("click", () => {
+    navigator.clipboard?.writeText(question(item)).catch(() => {});
+  });
+
+  const actions = element("div", "", "actions");
+  actions.append(ask, element("span", "閲覧済み", "stamp"));
+  box.append(story, actions);
+  return box;
+}
 // ジャンルの切り替え：今の一覧と隣の一覧を並べて、指の動きに合わせて横に動かす
 const list = document.getElementById("list");
 const headerHeight = () => document.querySelector(".masthead").offsetHeight;
