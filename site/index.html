@@ -39,10 +39,14 @@
   main a small { display:block; color:var(--sub); font-size:12px; margin-top:5px; }
   .new { display:inline-block; background:var(--accent); color:var(--paper); font-size:10px; font-weight:700; padding:1px 6px; margin-right:8px; border-radius:2px; }
   main a.top { padding:18px 0 20px; border-bottom:3px double var(--ink); }
-  main a.top .title { font-size:27px; font-weight:700; line-height:1.45; }
+  main a.top .title { font-weight:700; line-height:1.45; }
+  main a.rank1 .title { font-size:25px; }
+  main a.rank2, main a.rank3 { border-bottom:1px solid var(--rule); }
+  main a.rank2 .title, main a.rank3 .title { font-size:20px; }
+  main a.rank3 { border-bottom:3px double var(--ink); }
   body { overflow-x:hidden; touch-action:pan-y pinch-zoom; }
   main.peek { position:absolute; left:0; right:0; background:var(--paper); }
-  .label { display:block; color:var(--accent); font-size:12px; font-weight:700; margin-bottom:6px; }
+  .label { display:inline-block; background:var(--accent); color:#fff; font-size:13px; font-weight:700; padding:1px 10px; margin-bottom:8px; }
   main a.read .title, main a.read .label { color:var(--sub); font-weight:400; opacity:.75; }
 </style>
 </head>
@@ -76,7 +80,7 @@ function remember() {
   const first = !seen;
   seen = seen || {};
   for (const genre of data.genres) {
-    for (const item of genre.items) {
+    for (const item of [...(genre.top || []), ...genre.items]) {
       seen[item.link] = [seen[item.link] ? seen[item.link][0] : (first ? 0 : now), now];
     }
   }
@@ -110,15 +114,16 @@ function element(tag, text, className) {
   return node;
 }
 
-function article(item, isTop) {
-  const link = element("a", "", isTop ? "top" : "");
+function article(item, rank) {
+  const link = element("a", "", rank ? `top rank${rank}` : "");
   link.href = item.link;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   if (read.includes(item.link)) link.classList.add("read");
-  if (isTop) link.append(element("span", "トップニュース", "label"));
+  if (rank) link.append(element("span", `${rank}位`, "label"));
   link.append(element("span", item.title, "title"));
-  const info = element("small", `${item.source}　${time(item.date)}`);
+  const info = element("small", `${item.source}　${rank ? format(item.date) : time(item.date)}`);
+  if (rank) info.append(`　｜　${item.reason}`);
   if (Date.now() - seen[item.link][0] < HOUR) info.prepend(element("span", "新着", "new"));
   link.append(info);
   link.addEventListener("click", () => {
@@ -229,19 +234,20 @@ document.addEventListener("touchend", () => release(false));
 document.addEventListener("touchcancel", () => release(true));
 
 function buildNodes(index) {
-  const nodes = [];
+  const genre = data.genres[index];
+  const top = genre.top || [];
+  const nodes = top.length ? [element("h2", "今日見ておきたいニュース")] : [];
+  top.forEach((item, i) => nodes.push(article(item, i + 1)));
+  // 一覧には、上の3件を除いて新しい順に並べる
+  const shown = new Set(top.map(item => item.link));
   let day = "";
-  data.genres[index].items.forEach((item, i) => {
-    if (i === 0) {
-      nodes.push(article(item, true));
-      return;
-    }
+  genre.items.filter(item => !shown.has(item.link)).forEach(item => {
     const name = dayName(item.date);
     if (name !== day) {
       day = name;
       nodes.push(element("h2", name));
     }
-    nodes.push(article(item, false));
+    nodes.push(article(item));
   });
   return nodes;
 }
