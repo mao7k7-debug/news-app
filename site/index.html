@@ -45,12 +45,12 @@
   small { display:block; margin-top:8px; color:var(--sub); font-size:11px; letter-spacing:.04em; }
   .new { display:inline-block; margin-right:8px; padding:0 6px; border:1px solid var(--accent); color:var(--accent); font-size:10px; }
 
-  /* 上位3件：大きな数字で順位を示す */
+  /* 上位5件：大きな数字で順位を示す */
   .item.top { display:grid; grid-template-columns:40px 1fr; column-gap:10px; }
   .rank { grid-row:1 / span 2; font-family:"Didot", "Bodoni 72", "Times New Roman", serif; font-style:italic; font-size:44px; line-height:1; color:var(--accent); }
   .item.rank1 .title { font-size:25px; font-weight:700; line-height:1.55; }
-  .item.rank2 .title, .item.rank3 .title { font-size:19px; font-weight:700; }
-  .item.rank3 { border-bottom:1px solid var(--ink); }
+  .item.top:not(.rank1) .title { font-size:19px; font-weight:700; }
+  .item.rank5 { border-bottom:1px solid var(--ink); }
 
   .actions { display:flex; justify-content:space-between; align-items:center; min-height:34px; margin-top:6px; }
   .background { display:inline-block; padding:6px 14px; border:1px solid var(--accent); border-radius:999px; color:var(--accent); font-size:12px; letter-spacing:.08em; text-decoration:none; }
@@ -280,7 +280,7 @@ function buildNodes(index) {
   const top = genre.top || [];
   const nodes = top.length ? [element("h2", "今日見ておきたいニュース")] : [];
   top.forEach((item, i) => nodes.push(article(item, i + 1)));
-  // 一覧には、上の3件を除いて新しい順に並べる
+  // 一覧には、上の5件を除いて新しい順に並べる
   const shown = new Set(top.map(item => item.link));
   let day = "";
   genre.items.filter(item => !shown.has(item.link)).forEach(item => {

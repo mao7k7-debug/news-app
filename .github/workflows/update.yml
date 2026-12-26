@@ -2,7 +2,7 @@ name: update-news
 
 on:
   schedule:
-    - cron: "47 21,8 * * *"  # 日本時間の 6:47 と 17:47（混雑時は遅れることがある）
+    - cron: "47 21,2,8 * * *"  # 日本時間の 6:47・11:47・17:47（混雑時は遅れることがある）
   workflow_dispatch:       # 手動実行ボタン
   push:
     branches: [main]

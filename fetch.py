@@ -106,7 +106,7 @@ def bookmark_counts(links):
 
 
 def pick_top(items, main_links, counts, words=()):
-    """直近24時間の記事から、見ておきたい3件を選ぶ。
+    """直近24時間の記事から、見ておきたい5件を選ぶ。
 
     優先順：相場を動かしやすい言葉の数（金融・投資のみ） → NHK主要ニュース → はてなブックマーク数 → 関連記事の多さ → 新しさ
     """
@@ -134,7 +134,7 @@ def pick_top(items, main_links, counts, words=()):
     for _, item in sorted(scored, key=lambda pair: pair[0], reverse=True):
         if not any(similar(item["title"], chosen["title"]) for chosen in top):  # 同じ話題は1件だけ
             top.append(item)
-        if len(top) == 3:
+        if len(top) == 5:
             break
     return top
 
